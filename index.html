@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Türkçe Konuşma Sınavı</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+:root {
+  --bg: var(--tg-theme-bg-color, #ffffff);
+  --text: var(--tg-theme-text-color, #1b1b1f);
+  --hint: var(--tg-theme-hint-color, #8a8a93);
+  --card: var(--tg-theme-secondary-bg-color, #f3f4f7);
+  --accent: var(--tg-theme-button-color, #e30a17);
+  --accent-text: var(--tg-theme-button-text-color, #ffffff);
+  --danger: #e5484d;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 16px; }
+#app { max-width: 560px; margin: 0 auto; padding: 16px 16px 32px; }
+.screen { display: none; }
+.screen.active { display: block; }
+.hidden { display: none !important; }
+h1 { font-size: 24px; margin: 8px 0 4px; text-align: center; }
+h2 { font-size: 20px; margin: 8px 0 12px; text-align: center; }
+.hero { font-size: 56px; text-align: center; margin-top: 12px; }
+.spin { animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .4; } }
+.sub { text-align: center; color: var(--hint); margin: 0 0 16px; }
+.muted { color: var(--hint); font-size: 14px; }
+.hint { color: var(--hint); font-size: 13px; line-height: 1.4; }
+.error { color: var(--danger); text-align: center; }
+.card { background: var(--card); border-radius: 14px; padding: 14px 16px; margin: 12px 0; line-height: 1.45; }
+.card ul { padding-left: 18px; margin: 6px 0; }
+.btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 14px; font-size: 16px;
+  font-weight: 600; margin-top: 12px; cursor: pointer; }
+.btn.primary { background: var(--accent); color: var(--accent-text); }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn:disabled { opacity: .5; }
+.topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.pill { background: var(--accent); color: var(--accent-text); border-radius: 20px; padding: 4px 12px; font-weight: 600; font-size: 14px; }
+.question { font-size: 20px; font-weight: 600; line-height: 1.4; margin: 8px 0 12px; }
+.pics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.pic { background: var(--card); border-radius: 14px; padding: 14px 8px; text-align: center; }
+.pic img { width: 100%; border-radius: 10px; display: block; }
+.pic .emoji { font-size: 40px; }
+.pic .cap { font-size: 14px; margin-top: 6px; color: var(--hint); }
+.pic.single { grid-column: span 2; }
+.points { margin: 6px 0 0; padding-left: 18px; }
+.debate { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 14px; }
+.debate h4 { margin: 0 0 6px; }
+.debate ul { padding-left: 16px; margin: 0; }
+.debate .for { background: #e7f6ec; color: #1b4d2b; border-radius: 12px; padding: 10px; }
+.debate .against { background: #fdecec; color: #6b1c1c; border-radius: 12px; padding: 10px; }
+.timer-wrap { text-align: center; margin-top: 18px; }
+.phase { color: var(--hint); font-size: 14px; }
+.timer { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bar { height: 6px; background: var(--card); border-radius: 4px; overflow: hidden; margin: 6px 0; }
+#bar-fill { height: 100%; width: 0; background: var(--accent); transition: width .25s linear; }
+.rec { color: var(--danger); font-weight: 600; animation: pulse 1s infinite; margin-top: 4px; }
+.score-box { text-align: center; margin: 8px 0 4px; }
+.score { font-size: 56px; font-weight: 800; }
+.level { display: inline-block; margin-top: 6px; background: var(--accent); color: var(--accent-text);
+  border-radius: 20px; padding: 4px 16px; font-weight: 700; font-size: 20px; }
+.crit { display: flex; justify-content: space-between; padding: 4px 0; }
+.part-res h3 { margin: 0 0 6px; font-size: 16px; display: flex; justify-content: space-between; }
+.part-res details { margin-top: 6px; }
+.part-res summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+.tr { font-size: 14px; color: var(--hint); font-style: italic; margin: 4px 0 8px; }
+.intro-part { text-align: center; }
+.intro-part .big { font-size: 28px; font-weight: 800; margin: 24px 0 8px; }
+</style>
+</head>
+<body>
+  <main id="app">
+    <!-- Boshlang'ich ekran -->
+    <section id="screen-start" class="screen active">
+      <div class="hero">🇹🇷🎙️</div>
+      <h1>Türkçe Konuşma Sınavı</h1>
+      <p class="sub">Multilevel (CEFR) formatidagi speaking imtihoni mashqi</p>
+      <div class="card">
+        <p><b>Imtihon tuzilishi</b> (~12–14 daqiqa):</p>
+        <ul>
+          <li><b>1.1</b> – Shaxsiy savollar (3 ta, 30 soniyadan)</li>
+          <li><b>1.2</b> – Ikki rasmni taqqoslash (3 ta savol)</li>
+          <li><b>2</b> – Mavzu bo'yicha monolog (1 daq. tayyorlanish, 2 daq. gapirish)</li>
+          <li><b>3</b> – Munozara: lehte / aleyhte (1 daq. + 2 daq.)</li>
+        </ul>
+        <p class="hint">Tinch joyda bo'ling, telefonni og'zingizga yaqin tuting. Har bir savol ovozli o'qiladi va taymer tugagach keyingisiga avtomatik o'tiladi.</p>
+      </div>
+      <button id="btn-start" class="btn primary">Imtihonni boshlash</button>
+      <button id="btn-last" class="btn ghost hidden">Oxirgi natijani ko'rish</button>
+      <p id="start-error" class="error hidden"></p>
+    </section>
+
+    <!-- Imtihon ekrani -->
+    <section id="screen-exam" class="screen">
+      <div class="topbar">
+        <span id="part-label" class="pill">Part 1.1</span>
+        <span id="step-count" class="muted"></span>
+      </div>
+      <div id="stage"></div>
+      <div class="timer-wrap">
+        <div id="phase" class="phase">Savolni o'qing</div>
+        <div id="timer" class="timer">0:30</div>
+        <div class="bar"><div id="bar-fill"></div></div>
+        <div id="rec-dot" class="rec hidden">● Yozilmoqda</div>
+      </div>
+      <button id="btn-next" class="btn primary hidden">Javobni tugatdim</button>
+    </section>
+
+    <!-- Baholash -->
+    <section id="screen-eval" class="screen">
+      <div class="hero spin">⏳</div>
+      <h2>Javoblaringiz baholanmoqda…</h2>
+      <p id="eval-status" class="sub"></p>
+      <p id="eval-error" class="error hidden"></p>
+      <button id="btn-retry-eval" class="btn primary hidden">Qayta urinish</button>
+    </section>
+
+    <!-- Natija -->
+    <section id="screen-result" class="screen">
+      <h2>Natijangiz</h2>
+      <div class="score-box">
+        <div id="res-score" class="score">0</div>
+        <div class="muted">/ 75 ball (taxminiy)</div>
+        <div id="res-level" class="level">B1</div>
+      </div>
+      <div id="res-criteria" class="card"></div>
+      <div id="res-parts"></div>
+      <p class="hint">Bu natija sun'iy intellekt tomonidan taxminiy hisoblangan va rasmiy imtihon natijasi emas.</p>
+      <button id="btn-again" class="btn primary">Yana bir bor topshirish</button>
+    </section>
+  </main>
+  <script>
+// Backend manzili. Netlify'da "/api", Supabase'da "https://<ref>.supabase.co/functions/v1/turk-api"
+window.API_BASE = "https://aibpjsmzaoqmfvlzaufk.supabase.co/functions/v1/turk-api";
+</script>
+  <script>
+// Savollar bazasi. O'qituvchi yangi to'plam qo'shishi mumkin: SETS massiviga yangi obyekt qo'shing.
+// image maydoni ixtiyoriy: public/img/ papkasiga rasm qo'yib, "img/rasm.jpg" deb yozing.
+// Rasm bo'lmasa, emoji va izoh ko'rsatiladi.
+window.EXAM_TIMING = {
+  readSec: 5,          // savolni o'qish uchun pauza
+  part11AnswerSec: 30,
+  part12FirstSec: 45,
+  part12OtherSec: 30,
+  part2PrepSec: 60,
+  part2AnswerSec: 120,
+  part3PrepSec: 60,
+  part3AnswerSec: 120,
+};
+
+window.SETS = [
+  {
+    id: "set1",
+    part11: [
+      "Kendinizi kısaca tanıtır mısınız?",
+      "Boş zamanlarınızda ne yapmaktan hoşlanırsınız?",
+      "Yaşadığınız şehrin en sevdiğiniz yeri neresi? Neden?",
+    ],
+    part12: {
+      pictures: [
+        { emoji: "🏙️🚇🏢", caption: "Büyük şehirde yaşam" },
+        { emoji: "🌾🐄🏡", caption: "Köyde yaşam" },
+      ],
+      questions: [
+        "Bu iki resimde neler görüyorsunuz? Resimleri karşılaştırın.",
+        "Sizce şehirde yaşamanın avantajları nelerdir?",
+        "Gelecekte nerede yaşamak isterdiniz? Neden?",
+      ],
+    },
+    part2: {
+      picture: { emoji: "📱👨‍👩‍👧‍👦", caption: "Teknoloji ve aile" },
+      prompt: "Teknolojinin aile ilişkilerine etkisi hakkında konuşun.",
+      points: [
+        "Ailenizde teknoloji nasıl kullanılıyor?",
+        "Teknoloji aile üyelerini birbirine yaklaştırıyor mu, uzaklaştırıyor mu?",
+        "Sizce aileler teknolojiyi nasıl daha doğru kullanabilir?",
+      ],
+    },
+    part3: {
+      topic: "Üniversite eğitimi herkes için zorunlu olmalıdır.",
+      for: [
+        "Eğitimli toplum daha hızlı gelişir.",
+        "İyi iş bulma imkânı artar.",
+        "Kişisel gelişime katkı sağlar.",
+      ],
+      against: [
+        "Herkesin ilgisi ve yeteneği farklıdır.",
+        "Meslek okulları da değerlidir.",
+        "Eğitim masrafları aileler için ağırdır.",
+      ],
+    },
+  },
+  {
+    id: "set2",
+    part11: [
+      "Nerede yaşıyorsunuz? Orayı biraz anlatır mısınız?",
+      "Hangi mevsimi seviyorsunuz? Neden?",
+      "Türkçeyi neden öğreniyorsunuz?",
+    ],
+    part12: {
+      pictures: [
+        { emoji: "🏫📚✏️", caption: "Sınıfta ders" },
+        { emoji: "💻🎧🏠", caption: "Evde online ders" },
+      ],
+      questions: [
+        "Bu iki resmi karşılaştırın. Benzerlikler ve farklar nelerdir?",
+        "Siz hangi şekilde öğrenmeyi tercih edersiniz? Neden?",
+        "Sizce gelecekte okullar nasıl olacak?",
+      ],
+    },
+    part2: {
+      picture: { emoji: "✈️🧳🗺️", caption: "Seyahat" },
+      prompt: "Unutamadığınız bir seyahatinizi anlatın.",
+      points: [
+        "Nereye ve kiminle gittiniz?",
+        "Orada neler yaptınız?",
+        "Bu seyahat neden sizin için unutulmazdı?",
+      ],
+    },
+    part3: {
+      topic: "Çocuklar akıllı telefon kullanmamalıdır.",
+      for: [
+        "Ekran bağımlılığı sağlığa zarar verir.",
+        "Çocuklar daha az hareket eder.",
+        "İnternette uygunsuz içeriklerle karşılaşabilirler.",
+      ],
+      against: [
+        "Telefon güvenlik için ailelerle iletişim sağlar.",
+        "Eğitim uygulamaları öğrenmeyi kolaylaştırır.",
+        "Teknolojiyi erken öğrenmek gelecekte avantajdır.",
+      ],
+    },
+  },
+  {
+    id: "set3",
+    part11: [
+      "Ailenizden bahseder misiniz?",
+      "Sabahları genellikle ne yaparsınız?",
+      "En sevdiğiniz yemek nedir? Neden?",
+    ],
+    part12: {
+      pictures: [
+        { emoji: "🛒🏬🧾", caption: "Mağazadan alışveriş" },
+        { emoji: "📦💳📲", caption: "İnternetten alışveriş" },
+      ],
+      questions: [
+        "Bu iki resimde neler var? Karşılaştırın.",
+        "Siz alışverişi nasıl yapmayı tercih edersiniz? Neden?",
+        "İnternetten alışverişin riskleri nelerdir?",
+      ],
+    },
+    part2: {
+      picture: { emoji: "👩‍🏫🎓⭐", caption: "Örnek bir insan" },
+      prompt: "Hayatınızda size örnek olan bir insanı anlatın.",
+      points: [
+        "Bu kişi kim ve onu nasıl tanıyorsunuz?",
+        "Onun hangi özelliklerini beğeniyorsunuz?",
+        "Bu kişi hayatınızı nasıl etkiledi?",
+      ],
+    },
+    part3: {
+      topic: "Büyük şehirlerde özel araç kullanımı yasaklanmalıdır.",
+      for: [
+        "Hava kirliliği azalır.",
+        "Trafik sıkışıklığı çözülür.",
+        "İnsanlar daha çok yürür ve sağlıklı olur.",
+      ],
+      against: [
+        "Toplu taşıma her yere ulaşmıyor.",
+        "Yaşlılar ve engelliler için zor olur.",
+        "İnsanların özgürlüğü kısıtlanır.",
+      ],
+    },
+  },
+];
+</script>
+  <script>
+(() => {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+  const T = window.EXAM_TIMING;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  const PART_NAMES = { "1.1": "Part 1.1", "1.2": "Part 1.2", "2": "Part 2", "3": "Part 3" };
+  const PART_WEIGHTS = [["1.1", 0.2], ["1.2", 0.2], ["2", 0.3], ["3", 0.3]];
+
+  let stream = null;
+  let recordings = []; // {part, question, blob, mime}
+  let currentSet = null;
+  let skipFn = null;
+  let evalResults = {};
+
+  function show(id) {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+    $(id).classList.add("active");
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- TTS ----------
+  function speak(text) {
+    return new Promise((resolve) => {
+      try {
+        if (!("speechSynthesis" in window)) return resolve();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "tr-TR";
+        const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith("tr"));
+        if (v) u.voice = v;
+        u.rate = 0.95;
+        let done = false;
+        const fin = () => { if (!done) { done = true; resolve(); } };
+        u.onend = fin; u.onerror = fin;
+        setTimeout(fin, Math.max(4000, text.length * 120)); // xavfsizlik
+        speechSynthesis.cancel();
+        speechSynthesis.speak(u);
+      } catch (e) { resolve(); }
+    });
+  }
+
+  // ---------- Taymer ----------
+  function countdown(seconds, phaseText, { recording = false, canSkip = false, skipLabel = "" } = {}) {
+    return new Promise((resolve) => {
+      $("phase").textContent = phaseText;
+      $("rec-dot").classList.toggle("hidden", !recording);
+      const btn = $("btn-next");
+      btn.classList.toggle("hidden", !canSkip);
+      if (canSkip) btn.textContent = skipLabel;
+      const start = Date.now();
+      const total = seconds * 1000;
+      const tick = () => {
+        const left = Math.max(0, total - (Date.now() - start));
+        const s = Math.ceil(left / 1000);
+        $("timer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+        $("bar-fill").style.width = `${100 - (left / total) * 100}%`;
+        if (left <= 0) finish();
+      };
+      const iv = setInterval(tick, 200);
+      tick();
+      let ended = false;
+      function finish() {
+        if (ended) return; ended = true;
+        clearInterval(iv); skipFn = null; btn.classList.add("hidden");
+        resolve();
+      }
+      skipFn = finish;
+    });
+  }
+  $("btn-next").addEventListener("click", () => skipFn && skipFn());
+
+  // ---------- Yozib olish ----------
+  function pickMime() {
+    const c = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus", "audio/aac"];
+    for (const m of c) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m;
+    return "";
+  }
+  async function recordFor(seconds, part, question) {
+    const mime = pickMime();
+    const rec = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 32000 });
+    const chunks = [];
+    rec.ondataavailable = (e) => e.data && e.data.size && chunks.push(e.data);
+    const stopped = new Promise((r) => (rec.onstop = r));
+    rec.start(1000);
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
+    await countdown(seconds, "Gapiring — javobingiz yozilmoqda", { recording: true, canSkip: true, skipLabel: "Javobni tugatdim" });
+    rec.stop();
+    await stopped;
+    const type = (rec.mimeType || mime || "audio/webm").split(";")[0];
+    recordings.push({ part, question, blob: new Blob(chunks, { type }), mime: type });
+  }
+
+  // ---------- Sahna (stage) ----------
+  function picHtml(p, single) {
+    const inner = p.image ? `<img src="${esc(p.image)}" alt="">` : `<div class="emoji">${esc(p.emoji || "🖼️")}</div>`;
+    return `<div class="pic ${single ? "single" : ""}">${inner}<div class="cap">${esc(p.caption || "")}</div></div>`;
+  }
+  function setStage(part, html, stepText) {
+    $("part-label").textContent = PART_NAMES[part];
+    $("step-count").textContent = stepText || "";
+    $("stage").innerHTML = html;
+  }
+
+  async function partIntro(part, text) {
+    setStage(part, `<div class="intro-part"><div class="big">${PART_NAMES[part]}</div><p>${esc(text)}</p></div>`);
+    await countdown(5, "Boshlanmoqda…", { canSkip: true, skipLabel: "Boshlash" });
+  }
+
+  async function askQuestion(part, q, idx, total, extraHtml, answerSec) {
+    setStage(part, `${extraHtml || ""}<div class="question">${esc(q)}</div>`, `${idx}/${total}`);
+    $("phase").textContent = "Savol o'qilmoqda…";
+    await speak(q);
+    await countdown(T.readSec, "Tayyorlaning…");
+    await recordFor(answerSec, part, q);
+  }
+
+  // ---------- Imtihon oqimi ----------
+  async function runExam() {
+    recordings = [];
+    evalResults = {};
+    currentSet = window.SETS[Math.floor(Math.random() * window.SETS.length)];
+    const S = currentSet;
+    show("screen-exam");
+
+    // Part 1.1
+    await partIntro("1.1", "Sizga o'zingiz haqingizda 3 ta savol beriladi. Har biriga 30 soniya ichida javob bering.");
+    for (let i = 0; i < S.part11.length; i++) {
+      await askQuestion("1.1", S.part11[i], i + 1, S.part11.length, "", T.part11AnswerSec);
+    }
+
+    // Part 1.2
+    await partIntro("1.2", "Ikki rasmni ko'rasiz va 3 ta savolga javob berasiz. Birinchi savolga 45, qolganlariga 30 soniya.");
+    const pics = `<div class="pics">${S.part12.pictures.map((p) => picHtml(p)).join("")}</div>`;
+    for (let i = 0; i < S.part12.questions.length; i++) {
+      await askQuestion("1.2", S.part12.questions[i], i + 1, S.part12.questions.length, pics, i === 0 ? T.part12FirstSec : T.part12OtherSec);
+    }
+
+    // Part 2
+    await partIntro("2", "Mavzu va savollarni o'qing. 1 daqiqa tayyorlanish, keyin 2 daqiqa gapirasiz.");
+    const p2 = S.part2;
+    const p2Html = `<div class="pics">${picHtml(p2.picture, true)}</div>
+      <div class="question">${esc(p2.prompt)}</div>
+      <ul class="points">${p2.points.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    setStage("2", p2Html);
+    await speak(p2.prompt);
+    await countdown(T.part2PrepSec, "Tayyorlanish vaqti", { canSkip: true, skipLabel: "Tayyorman" });
+    await recordFor(T.part2AnswerSec, "2", `${p2.prompt}\n- ${p2.points.join("\n- ")}`);
+
+    // Part 3
+    await partIntro("3", "Munozara mavzusi va ikki tomon dalillari beriladi. 1 daqiqa tayyorlanib, 2 daqiqa ikkala tomon haqida gapirib, o'z fikringizni bildiring.");
+    const p3 = S.part3;
+    const p3Html = `<div class="question">${esc(p3.topic)}</div>
+      <div class="debate">
+        <div class="for"><h4>Lehte ✅</h4><ul>${p3.for.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+        <div class="against"><h4>Aleyhte ❌</h4><ul>${p3.against.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+      </div>`;
+    setStage("3", p3Html);
+    await speak(p3.topic);
+    await countdown(T.part3PrepSec, "Tayyorlanish vaqti", { canSkip: true, skipLabel: "Tayyorman" });
+    await recordFor(T.part3AnswerSec, "3",
+      `Tartışma konusu: ${p3.topic}\nLehte: ${p3.for.join("; ")}\nAleyhte: ${p3.against.join("; ")}`);
+
+    stream.getTracks().forEach((t) => t.stop());
+    stream = null;
+    await evaluateAll();
+  }
+
+  // ---------- Baholash ----------
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(",")[1] || "");
+      r.onerror = reject;
+      r.readAsDataURL(blob);
+    });
+  }
+
+  async function evaluateAll() {
+    show("screen-eval");
+    $("eval-error").classList.add("hidden");
+    $("btn-retry-eval").classList.add("hidden");
+    const parts = ["1.1", "1.2", "2", "3"];
+    try {
+      for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (evalResults[part]) continue;
+        $("eval-status").textContent = `${PART_NAMES[part]} tekshirilmoqda (${i + 1}/4)…`;
+        const items = [];
+        for (const r of recordings.filter((x) => x.part === part)) {
+          items.push({ question: r.question, mime: r.mime, audio: await blobToBase64(r.blob) });
+        }
+        const res = await fetch(window.API_BASE + "/evaluate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ part, items, initData: tg ? tg.initData : "" }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `Server xatosi (${res.status})`);
+        evalResults[part] = data;
+      }
+      const final = buildFinal();
+      localStorage.setItem("lastResult", JSON.stringify(final));
+      renderResult(final);
+      fetch(window.API_BASE + "/report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initData: tg ? tg.initData : "", result: final }),
+      }).catch(() => {});
+    } catch (e) {
+      $("eval-error").textContent = "Xatolik: " + e.message;
+      $("eval-error").classList.remove("hidden");
+      $("btn-retry-eval").classList.remove("hidden");
+    }
+  }
+  $("btn-retry-eval").addEventListener("click", evaluateAll);
+
+  function levelFor(score) {
+    if (score >= 65) return "C1";
+    if (score >= 51) return "B2";
+    if (score >= 38) return "B1";
+    if (score >= 25) return "A2";
+    return "A1";
+  }
+
+  function buildFinal() {
+    const crit = { fluency: 0, grammar: 0, vocabulary: 0, pronunciation: 0, task: 0 };
+    let total = 0;
+    const parts = [];
+    for (const [part, w] of PART_WEIGHTS) {
+      const r = evalResults[part];
+      total += (r.score || 0) * w;
+      for (const k of Object.keys(crit)) crit[k] += ((r.criteria && r.criteria[k]) || 0) * w;
+      parts.push({ part, ...r });
+    }
+    const score = Math.round(total);
+    return {
+      setId: currentSet ? currentSet.id : "",
+      date: new Date().toISOString(),
+      score,
+      level: levelFor(score),
+      criteria: Object.fromEntries(Object.entries(crit).map(([k, v]) => [k, Math.round(v * 10) / 10])),
+      parts,
+    };
+  }
+
+  const CRIT_NAMES = {
+    fluency: "Ravonlik", grammar: "Grammatika", vocabulary: "So'z boyligi",
+    pronunciation: "Talaffuz", task: "Topshiriqni bajarish",
+  };
+
+  function renderResult(f) {
+    $("res-score").textContent = f.score;
+    $("res-level").textContent = f.level;
+    $("res-criteria").innerHTML = "<b>Mezonlar bo'yicha (0–5)</b>" +
+      Object.entries(f.criteria).map(([k, v]) => `<div class="crit"><span>${CRIT_NAMES[k]}</span><b>${v}</b></div>`).join("");
+    $("res-parts").innerHTML = f.parts.map((p) => `
+      <div class="card part-res">
+        <h3><span>${PART_NAMES[p.part]}</span><span>${p.score}/75</span></h3>
+        <div>${esc(p.feedback || "")}</div>
+        ${p.tips && p.tips.length ? `<ul>${p.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+        <details><summary>Siz aytgan gaplar (transkripsiya)</summary>
+          ${(p.transcripts || []).map((t) => `<p class="tr">“${esc(t || "—")}”</p>`).join("")}
+        </details>
+      </div>`).join("");
+    show("screen-result");
+  }
+
+  // ---------- Tugmalar ----------
+  $("btn-start").addEventListener("click", async () => {
+    $("start-error").classList.add("hidden");
+    try {
+      if (!window.MediaRecorder) throw new Error("Bu qurilmada ovoz yozish qo'llab-quvvatlanmaydi. Telegram'ni yangilang.");
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      // iOS'da TTS'ni foydalanuvchi bosishi bilan "uyg'otish"
+      if ("speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
+      runExam();
+    } catch (e) {
+      $("start-error").textContent = e.name === "NotAllowedError"
+        ? "Mikrofonga ruxsat berilmadi. Telegram sozlamalarida mikrofonga ruxsat bering."
+        : (e.message || "Mikrofonni ochib bo'lmadi.");
+      $("start-error").classList.remove("hidden");
+    }
+  });
+  $("btn-again").addEventListener("click", () => show("screen-start"));
+  if (localStorage.getItem("lastResult")) $("btn-last").classList.remove("hidden");
+  $("btn-last").addEventListener("click", () => renderResult(JSON.parse(localStorage.getItem("lastResult"))));
+})();
+</script>
+</body>
+</html>
